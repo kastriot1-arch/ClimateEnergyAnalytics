@@ -1,3 +1,6 @@
+using ClimateEnergy.Api.Configuration;
+using ClimateEnergy.Api.Services.Ingestion;
+using ClimateEnergy.Api.Services.Kafka;
 using Microsoft.EntityFrameworkCore;
 using ClimateEnergy.Api.Data;
 
@@ -7,14 +10,29 @@ public partial class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // Add services to the container.
-
         builder.Services.AddControllers();
 
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+        builder.Services.Configure<KafkaSettings>(
+            builder.Configuration.GetSection(KafkaSettings.SectionName));
+
+        builder.Services.AddSingleton<IKafkaProducerService, KafkaProducerService>();
+        builder.Services.AddHostedService<WeatherHourlyConsumerService>();
+        builder.Services.AddHttpClient<OpenMeteoIngestionService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
+        builder.Services.AddHttpClient<EnergyIngestionService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+
         builder.Services.AddOpenApi();
+        
+       
 
         var app = builder.Build();
 
@@ -24,11 +42,13 @@ public partial class Program
             await DbSeeder.SeedAsync(dbContext);
         }
 
-
-        // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi();
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/openapi/v1.json", "ClimateEnergy API v1");
+            });
         }
 
         app.UseHttpsRedirection();
@@ -37,6 +57,6 @@ public partial class Program
 
         app.MapControllers();
 
-        app.Run();
+        await app.RunAsync();
     }
 }
