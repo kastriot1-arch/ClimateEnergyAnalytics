@@ -368,3 +368,6 @@ ClimateEnergy.Api/exports/
 .env
 .env.*
 !.env.example
+
+# JetBrains IDE
+.idea/
