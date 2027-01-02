@@ -1,0 +1,1 @@
+../../../stacks/01-network/variables.tf

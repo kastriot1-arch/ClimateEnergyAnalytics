@@ -1,0 +1,1 @@
+../../../stacks/00-shared/variables.tf
