@@ -1,0 +1,1 @@
+../../../stacks/02-data/outputs.tf

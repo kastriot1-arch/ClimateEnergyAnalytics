@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,3 +23,39 @@ jobs:
       - run: dotnet build ClimateEnergyAnalytics.slnx -c Release --no-restore
       # There is no test project yet: this passes without testing anything until one is added.
       - run: dotnet test ClimateEnergyAnalytics.slnx -c Release --no-build
+
+  # Off until the repository variable ECR_PUSH_ENABLED is "true" and the two
+  # AWS secrets exist. Runs only for master, never for pull requests.
+  ecr-push:
+    needs: build-test
+    if: >-
+      vars.ECR_PUSH_ENABLED == 'true' &&
+      github.ref == 'refs/heads/master' &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-central-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+      - name: Build and push images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for target in api migrations; do
+            image="$REGISTRY/climate/$target:$GITHUB_SHA"
+            # Tags are immutable, so a re-run must not push the same commit again.
+            if docker manifest inspect "$image" > /dev/null 2>&1; then
+              echo "$image already exists, skipping"
+              continue
+            fi
+            docker build --target "$target" --tag "$image" .
+            docker push "$image"
+          done

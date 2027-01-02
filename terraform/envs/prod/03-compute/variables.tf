@@ -1,0 +1,1 @@
+../../../stacks/03-compute/variables.tf
