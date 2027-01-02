@@ -24,14 +24,10 @@ jobs:
       # There is no test project yet: this passes without testing anything until one is added.
       - run: dotnet test ClimateEnergyAnalytics.slnx -c Release --no-build
 
-  # Off until the repository variable ECR_PUSH_ENABLED is "true" and the two
-  # AWS secrets exist. Runs only for master, never for pull requests.
+  # Needs the two AWS secrets. Runs only for master, never for pull requests.
   ecr-push:
     needs: build-test
-    if: >-
-      vars.ECR_PUSH_ENABLED == 'true' &&
-      github.ref == 'refs/heads/master' &&
-      github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
