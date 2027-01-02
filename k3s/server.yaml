@@ -1,0 +1,8 @@
+# k3s server on nyx, installed as /etc/rancher/k3s/config.yaml
+node-name: nyx
+secrets-encryption: true
+write-kubeconfig-mode: "0600"
+tls-san:
+  - nyx.internal
+node-label:
+  - climate.io/role=app
