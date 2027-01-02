@@ -1,0 +1,10 @@
+# k3s agent on erebus, installed as /etc/rancher/k3s/config.yaml
+server: https://nyx.internal:6443
+# Root-only file on erebus. The token is never stored in this repository.
+token-file: /etc/rancher/k3s/token
+node-name: erebus
+node-label:
+  - climate.io/role=db
+# Keeps erebus free for PostgreSQL: its chart needs a matching toleration.
+node-taint:
+  - climate.io/role=db:NoSchedule
